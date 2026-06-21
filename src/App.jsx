@@ -41,9 +41,121 @@ import {
 
 import { getSupabaseClient } from './supabaseClient';
 import { createClient } from '@supabase/supabase-js';
+import { 
+  SingleLineDiagram, 
+  PlcMapping, 
+  LmeHedgingSimulator, 
+  ProjectCollaboration 
+} from './components/PremiumFeatures';
 
 export default function App() {
-  // Navigation State
+  // Navigation State  // activeEngSubTab
+  const [activeEngSubTab, setActiveEngSubTab] = useState('bom'); // 'bom', 'cabinet', 'retrofit', 'tags', 'iot', 'topology', 'sld', 'plc'
+
+  // Premium Features States
+  const [wireRoutingActive, setWireRoutingActive] = useState(false);
+  const [activeComments, setActiveComments] = useState([
+    { id: '1', text: 'Ana giriş şalterinin akım değerini 250A yerine 32A olarak güncelleyelim.', author: 'Onur Agca (Mühendis)', x: 120, y: 110, timestamp: '15:30' },
+    { id: '2', text: 'Kablo kanalı doluluk oranı üst rayda %70 sınırında, dikkat edilmeli.', author: 'Ece Yildiz (Yönetici)', x: 300, y: 145, timestamp: '15:42' }
+  ]);
+  const [onlineUsers, setOnlineUsers] = useState([
+    { name: 'Onur Agca', role: 'Mühendis', initials: 'OA', color: 'var(--accent-cyan)' },
+    { name: 'Ece Yıldız', role: 'Yönetici', initials: 'EY', color: '#805ad5' },
+    { name: 'Kemal Şahin', role: 'Müşteri', initials: 'KŞ', color: '#ecc94b' }
+  ]);
+
+  const loadCommentsFromSupabase = async () => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      const { data, error } = await client.from('project_comments').select('*').order('created_at', { ascending: true });
+      if (error) {
+        console.warn("project_comments table not found. Using local memory state.");
+        return;
+      }
+      if (data && data.length > 0) {
+        setActiveComments(data.map(d => ({
+          id: d.id,
+          text: d.comment_text,
+          author: d.author_name,
+          x: d.coord_x,
+          y: d.coord_y,
+          timestamp: new Date(d.created_at).toLocaleTimeString().substring(0, 5)
+        })));
+      }
+    } catch (e) {
+      console.warn("Failed to load comments from Supabase:", e);
+    }
+  };
+
+  const saveCommentToSupabase = async (newComment) => {
+    const client = getSupabaseClient();
+    if (!client) {
+      setActiveComments(prev => [...prev, { ...newComment, id: Date.now().toString(), timestamp: new Date().toLocaleTimeString().substring(0, 5) }]);
+      return;
+    }
+    try {
+      const { data, error } = await client.from('project_comments').insert([
+        {
+          comment_text: newComment.text,
+          author_name: newComment.author,
+          coord_x: newComment.x,
+          coord_y: newComment.y
+        }
+      ]).select();
+      
+      if (error) {
+        setActiveComments(prev => [...prev, { ...newComment, id: Date.now().toString(), timestamp: new Date().toLocaleTimeString().substring(0, 5) }]);
+        return;
+      }
+      
+      if (data && data[0]) {
+        const added = {
+          id: data[0].id,
+          text: data[0].comment_text,
+          author: data[0].author_name,
+          x: data[0].coord_x,
+          y: data[0].coord_y,
+          timestamp: new Date(data[0].created_at).toLocaleTimeString().substring(0, 5)
+        };
+        setActiveComments(prev => [...prev, added]);
+      }
+    } catch (e) {
+      setActiveComments(prev => [...prev, { ...newComment, id: Date.now().toString(), timestamp: new Date().toLocaleTimeString().substring(0, 5) }]);
+    }
+  };
+
+  const removeCommentFromSupabase = async (id) => {
+    setActiveComments(prev => prev.filter(c => c.id !== id));
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      await client.from('project_comments').delete().eq('id', id);
+    } catch (e) {
+      console.warn("Failed to delete comment from Supabase:", e);
+    }
+  };
+
+  const handleSvgClick = (e) => {
+    if (e.target.tagName === 'rect' && e.target.getAttribute('fill') === '#08080f') {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = Math.round(((e.clientX - rect.left) / rect.width) * 520);
+      const y = Math.round(((e.clientY - rect.top) / rect.height) * 300);
+      
+      playSynthSound('click');
+      const commentTxt = prompt("Seçilen koordinata (Pin " + x + ", " + y + ") bir geri bildirim notu ekleyin:");
+      if (commentTxt && commentTxt.trim()) {
+        const newC = {
+          text: commentTxt,
+          author: 'Onur Agca (Mühendis)',
+          x: x,
+          y: y
+        };
+        saveCommentToSupabase(newC);
+      }
+    }
+  };
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [currentUserRole, setCurrentUserRole] = useState('Yönetici');
   const [settingsSubTab, setSettingsSubTab] = useState('general');
@@ -679,8 +791,7 @@ export default function App() {
     }, 1200);
   };
 
-  // activeEngSubTab
-  const [activeEngSubTab, setActiveEngSubTab] = useState('bom'); // 'bom', 'cabinet', 'retrofit', 'tags', 'iot', 'topology'
+
 
   // Blockchain Audit and Verification States
   const [isVerifyingAudit, setIsVerifyingAudit] = useState(false);
@@ -757,6 +868,9 @@ export default function App() {
             status: i.status
           })));
         }
+        
+        // Load comments from Supabase or fallback
+        loadCommentsFromSupabase();
       } catch (err) {
         console.warn("Supabase connection invalid on mount, falling back to local mocks.", err);
         setIsSupabaseConnected(false);
@@ -6284,6 +6398,11 @@ export default function App() {
               </div>
             </div>
 
+            {/* LME HEDGING SIMULATOR WIDGET */}
+            <div style={{marginTop: '32px'}}>
+              <LmeHedgingSimulator />
+            </div>
+
           </section>
         )}
 
@@ -7983,6 +8102,20 @@ export default function App() {
                   >
                     <Shield size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Siber Topoloji (OT)
                   </button>
+                  <button 
+                    className={`btn ${activeEngSubTab === 'sld' ? 'btn-primary' : ''}`}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'sld' ? '' : 'transparent'}}
+                    onClick={() => { playSynthSound('click'); setActiveEngSubTab('sld'); }}
+                  >
+                    <Zap size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Tek Hat Şeması (SLD)
+                  </button>
+                  <button 
+                    className={`btn ${activeEngSubTab === 'plc' ? 'btn-primary' : ''}`}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'plc' ? '' : 'transparent'}}
+                    onClick={() => { playSynthSound('click'); setActiveEngSubTab('plc'); }}
+                  >
+                    <Cpu size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> PLC G/Ç Eşleme
+                  </button>
                 </div>
               </div>
             </div>
@@ -8118,8 +8251,9 @@ export default function App() {
             {/* SUBTAB 1.5: 3D CABINET CONFIGURATOR */}
             {activeEngSubTab === 'cabinet' && (
               <div className="grid-cols-3" style={{gap: '24px'}}>
-                <div className="card" style={{gridColumn: 'span 1'}}>
-                  <h3 style={{fontSize: '16px', fontWeight: '700', marginBottom: '16px', color: 'var(--accent-cyan)'}}>Pano Yerleşim Modülleri</h3>
+                <div style={{gridColumn: 'span 1', display: 'flex', flexDirection: 'column', gap: '24px'}}>
+                  <div className="card" style={{width: '100%'}}>
+                    <h3 style={{fontSize: '16px', fontWeight: '700', marginBottom: '16px', color: 'var(--accent-cyan)'}}>Pano Yerleşim Modülleri</h3>
                   <p style={{fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px'}}>Logo ERP stok kartlarından fiziksel ebatları çekerek DIN rayı üzerindeki yerleşimi simüle edin.</p>
                   
                   <div className="form-group">
@@ -8219,39 +8353,81 @@ export default function App() {
                       Tasarımı Satış Teklifine Çevir
                     </button>
                   </div>
+                  
+                  {/* Close Selector Card */}
+                  </div>
+
+                  {/* Real-time Collaboration Comments Card */}
+                  <div className="card" style={{width: '100%'}}>
+                    <ProjectCollaboration 
+                      activeComments={activeComments}
+                      onAddComment={saveCommentToSupabase}
+                      onRemoveComment={removeCommentFromSupabase}
+                      onlineUsers={onlineUsers}
+                    />
+                  </div>
                 </div>
 
-                <div className="card" style={{gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: '20px'}}>
+                {/* Right Column: Isometric 3D Visualizer & Auto-Routing report */}
+                <div style={{gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: '24px'}}>
+                  <div className="card" style={{display: 'flex', flexDirection: 'column', gap: '20px', width: '100%'}}>
                   <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px'}}>
                     <div>
                       <h3 style={{fontSize: '16px', fontWeight: '700', color: '#fff'}}>İzometrik 3D Pano Tasarımı ve Termal IoT İzleme</h3>
                       <span style={{fontSize: '11px', color: 'var(--text-secondary)'}}>Çift Kanallı DIN Rayı Genişliği: 500 mm</span>
                     </div>
                     
-                    <button 
-                      className="btn" 
-                      style={{
-                        background: cabinetThermalView ? 'rgba(244, 63, 94, 0.15)' : 'rgba(255,255,255,0.03)',
-                        borderColor: cabinetThermalView ? 'var(--accent-red)' : 'var(--border-color)',
-                        color: cabinetThermalView ? 'var(--accent-red)' : 'var(--text-secondary)',
-                        fontSize: '11.5px',
-                        padding: '6px 12px',
-                        borderRadius: '6px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        cursor: 'pointer',
-                        fontWeight: '700',
-                        transition: 'all 0.3s ease'
-                      }}
-                      onClick={() => {
-                        playSynthSound('click');
-                        setCabinetThermalView(!cabinetThermalView);
-                      }}
-                    >
-                      <Zap size={13} />
-                      {cabinetThermalView ? 'Normal Moduna Geç' : 'Termal IoT Görünümü (Heatmap)'}
-                    </button>
+                    <div style={{display: 'flex', gap: '8px'}}>
+                      <button 
+                        className="btn" 
+                        style={{
+                          background: wireRoutingActive ? 'rgba(0, 242, 254, 0.15)' : 'rgba(255,255,255,0.03)',
+                          borderColor: wireRoutingActive ? 'var(--accent-cyan)' : 'var(--border-color)',
+                          color: wireRoutingActive ? 'var(--accent-cyan)' : 'var(--text-secondary)',
+                          fontSize: '11.5px',
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          cursor: 'pointer',
+                          fontWeight: '700',
+                          transition: 'all 0.3s ease'
+                        }}
+                        onClick={() => {
+                          playSynthSound('success');
+                          setWireRoutingActive(!wireRoutingActive);
+                        }}
+                      >
+                        <GitBranch size={13} />
+                        {wireRoutingActive ? 'Kabloları Gizle' : 'Kablolaj Çiz (Auto-Route)'}
+                      </button>
+
+                      <button 
+                        className="btn" 
+                        style={{
+                          background: cabinetThermalView ? 'rgba(244, 63, 94, 0.15)' : 'rgba(255,255,255,0.03)',
+                          borderColor: cabinetThermalView ? 'var(--accent-red)' : 'var(--border-color)',
+                          color: cabinetThermalView ? 'var(--accent-red)' : 'var(--text-secondary)',
+                          fontSize: '11.5px',
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          cursor: 'pointer',
+                          fontWeight: '700',
+                          transition: 'all 0.3s ease'
+                        }}
+                        onClick={() => {
+                          playSynthSound('click');
+                          setCabinetThermalView(!cabinetThermalView);
+                        }}
+                      >
+                        <Zap size={13} />
+                        {cabinetThermalView ? 'Normal Görünüm' : 'Termal Görünüm (Heatmap)'}
+                      </button>
+                    </div>
                   </div>
 
                   <div style={{
@@ -8270,7 +8446,7 @@ export default function App() {
                     <div style={{position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'radial-gradient(circle, rgba(0, 242, 254, 0.01) 0%, transparent 80%), linear-gradient(rgba(255,255,255,0.005) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.005) 1px, transparent 1px)', backgroundSize: '100% 100%, 20px 20px, 20px 20px', pointerEvents: 'none'}} />
                     
                     {/* SVG 3D Canvas */}
-                    <svg viewBox="0 0 520 300" style={{width: '100%', height: '100%', overflow: 'visible'}}>
+                    <svg onClick={handleSvgClick} viewBox="0 0 520 300" style={{width: '100%', height: '100%', overflow: 'visible'}}>
                       {/* Backing metal panel with grids */}
                       <rect x="5" y="5" width="510" height="290" rx="6" fill="#08080f" stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
                       
@@ -8490,6 +8666,76 @@ export default function App() {
                           );
                         });
                       })()}
+
+                      {/* Otomatik Kablonaj (Wire Routing & Duct Heatmap) */}
+                      {wireRoutingActive && (
+                        <g opacity="0.85">
+                          {/* Cable duct heatmaps */}
+                          {/* Top Duct Heatmap */}
+                          <rect x="15" y="15" width="490" height="16" fill="rgba(72, 187, 120, 0.25)" stroke="#48bb78" strokeWidth="1" />
+                          {/* Middle Duct Heatmap */}
+                          <rect x="15" y="140" width="490" height="16" fill="rgba(245, 158, 11, 0.3)" stroke="#f59e0b" strokeWidth="1" />
+                          {/* Bottom Duct Heatmap */}
+                          <rect x="15" y="265" width="490" height="16" fill="rgba(72, 187, 120, 0.2)" stroke="#48bb78" strokeWidth="1" />
+
+                          {/* Animated Wire paths */}
+                          <path 
+                            d="M 80,120 L 80,148 L 220,148 L 220,195" 
+                            fill="none" 
+                            stroke="#00f2fe" 
+                            strokeWidth="2.5" 
+                            strokeDasharray="5 5" 
+                            filter="url(#glow-cyan)"
+                            style={{ animation: 'dash 6s linear infinite' }}
+                          />
+                          <path 
+                            d="M 120,120 L 120,148 L 300,148 L 300,195" 
+                            fill="none" 
+                            stroke="#38a169" 
+                            strokeWidth="2" 
+                            strokeDasharray="4 4" 
+                            filter="url(#glow-cyan)"
+                            style={{ animation: 'dash 10s linear infinite' }}
+                          />
+                          <path 
+                            d="M 220,248 L 220,273 L 420,273 L 420,248" 
+                            fill="none" 
+                            stroke="#ecc94b" 
+                            strokeWidth="1.8" 
+                            strokeDasharray="4 4" 
+                            filter="url(#glow-cyan)"
+                            style={{ animation: 'dash 8s linear infinite' }}
+                          />
+                          <path 
+                            d="M 320,120 L 320,148 L 450,148 L 450,195" 
+                            fill="none" 
+                            stroke="#f56565" 
+                            strokeWidth="2" 
+                            strokeDasharray="4 4" 
+                            filter="url(#glow-cyan)"
+                            style={{ animation: 'dash 5s linear infinite' }}
+                          />
+                        </g>
+                      )}
+
+                      {/* Figma-Style Comments Pins on Cabinet SVG */}
+                      {activeComments.map(comment => (
+                        <g 
+                          key={comment.id} 
+                          transform={`translate(${comment.x}, ${comment.y})`}
+                          style={{ cursor: 'pointer' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            playSynthSound('click');
+                            alert(`PIN #${comment.id} GERİ BİLDİRİM:\n"${comment.text}"\n\nYazan: ${comment.author}`);
+                          }}
+                        >
+                          <circle cx="0" cy="0" r="9" fill="var(--accent-red)" filter="url(#glow-red)" stroke="#fff" strokeWidth="1" />
+                          <text x="0" y="3" fill="#fff" fontSize="8px" fontWeight="900" textAnchor="middle">
+                            {comment.id}
+                          </text>
+                        </g>
+                      ))}
                     </svg>
                   </div>
 
@@ -8520,6 +8766,71 @@ export default function App() {
                       </strong>
                     </div>
                   </div>
+                  
+                  {/* Close Right Column Visualizer Card */}
+                  </div>
+
+                  {wireRoutingActive && (
+                    <div className="card" style={{animation: 'fadeIn 0.3s ease', width: '100%'}}>
+                      <h3 style={{fontSize: '16px', fontWeight: '700', marginBottom: '16px', color: 'var(--accent-cyan)'}}>Otomatik Kablonaj (Auto-Routing) & Kanal Doluluk Raporu</h3>
+                      <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px'}}>
+                        <div>
+                          <h4 style={{fontSize: '13px', fontWeight: '700', marginBottom: '12px'}}>Kablo Kanalı Doluluk Oranları (Heatmap Verileri)</h4>
+                          <div style={{display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px'}}>
+                            <div>
+                              <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '4px'}}>
+                                <span>Üst Yatay Kablo Kanalı (Duct 1)</span>
+                                <strong style={{color: '#48bb78'}}>%25 (Güvenli)</strong>
+                              </div>
+                              <div style={{background: 'rgba(255,255,255,0.05)', height: '6px', borderRadius: '3px'}}>
+                                <div style={{background: '#48bb78', width: '25%', height: '100%', borderRadius: '3px'}} />
+                              </div>
+                            </div>
+                            <div>
+                              <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '4px'}}>
+                                <span>Orta Yatay Kablo Kanalı (Duct 2)</span>
+                                <strong style={{color: '#ecc94b'}}>%68 (Orta Seviye)</strong>
+                              </div>
+                              <div style={{background: 'rgba(255,255,255,0.05)', height: '6px', borderRadius: '3px'}}>
+                                <div style={{background: '#ecc94b', width: '68%', height: '100%', borderRadius: '3px'}} />
+                              </div>
+                            </div>
+                            <div>
+                              <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '4px'}}>
+                                <span>Alt Yatay Kablo Kanalı (Duct 3)</span>
+                                <strong style={{color: '#48bb78'}}>%18 (Güvenli)</strong>
+                              </div>
+                              <div style={{background: 'rgba(255,255,255,0.05)', height: '6px', borderRadius: '3px'}}>
+                                <div style={{background: '#48bb78', width: '18%', height: '100%', borderRadius: '3px'}} />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <h4 style={{fontSize: '13px', fontWeight: '700', marginBottom: '12px'}}>Kablonaj & Metraj Metrikleri</h4>
+                          <div style={{display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '10px', fontSize: '12px'}}>
+                            <div style={{background: 'rgba(255,255,255,0.01)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
+                              <span style={{color: 'var(--text-secondary)', display: 'block', fontSize: '10px'}}>KONTROL KABLOLARI (24V)</span>
+                              <strong style={{color: '#00f2fe', fontSize: '14px'}}>142 Metre</strong>
+                            </div>
+                            <div style={{background: 'rgba(255,255,255,0.01)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
+                              <span style={{color: 'var(--text-secondary)', display: 'block', fontSize: '10px'}}>GÜÇ KABLOLARI (400V)</span>
+                              <strong style={{color: '#ed8936', fontSize: '14px'}}>88 Metre</strong>
+                            </div>
+                            <div style={{background: 'rgba(255,255,255,0.01)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
+                              <span style={{color: 'var(--text-secondary)', display: 'block', fontSize: '10px'}}>TOPLAM BAKIR MİKTARI</span>
+                              <strong style={{color: '#fff', fontSize: '14px'}}>4.8 kg</strong>
+                            </div>
+                            <div style={{background: 'rgba(255,255,255,0.01)', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)'}}>
+                              <span style={{color: 'var(--text-secondary)', display: 'block', fontSize: '10px'}}>ROTA VERİMLİLİĞİ</span>
+                              <strong style={{color: '#48bb78', fontSize: '14px'}}>%94.2</strong>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -8965,6 +9276,16 @@ export default function App() {
                   })()}
                 </div>
               </div>
+            )}
+
+            {/* SUBTAB: SINGLE LINE DIAGRAM (SLD) */}
+            {activeEngSubTab === 'sld' && (
+              <SingleLineDiagram />
+            )}
+
+            {/* SUBTAB: PLC MAPPING & CONFIGURATION */}
+            {activeEngSubTab === 'plc' && (
+              <PlcMapping />
             )}
           </section>
         )}
