@@ -8060,65 +8060,59 @@ export default function App() {
                   <Info size={16} className={showGuides['engineering'] ? 'text-cyan' : ''} />
                   Kılavuz & Nasıl Çalışır?
                 </button>
-                <div style={{display: 'flex', background: 'var(--bg-card)', padding: '4px', borderRadius: '8px', border: '1px solid var(--border-color)', flexWrap: 'wrap', gap: '4px'}}>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'bom' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'bom' ? '' : 'transparent', color: activeEngSubTab === 'bom' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => setActiveEngSubTab('bom')}
-                  >
-                    <Upload size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> EPLAN CAD Eşleme
-                  </button>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'cabinet' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'cabinet' ? '' : 'transparent', color: activeEngSubTab === 'cabinet' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => setActiveEngSubTab('cabinet')}
-                  >
-                    <Layers size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> 3D Pano Tasarımı
-                  </button>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'retrofit' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'retrofit' ? '' : 'transparent', color: activeEngSubTab === 'retrofit' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => setActiveEngSubTab('retrofit')}
-                  >
-                    <Wrench size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Retrofit Analizi
-                  </button>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'tags' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'tags' ? '' : 'transparent', color: activeEngSubTab === 'tags' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => setActiveEngSubTab('tags')}
-                  >
-                    <FileSpreadsheet size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Tag Jeneratörü
-                  </button>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'iot' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'iot' ? '' : 'transparent', color: activeEngSubTab === 'iot' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => setActiveEngSubTab('iot')}
-                  >
-                    <Activity size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> IoT Saha Arıza
-                  </button>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'topology' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'topology' ? '' : 'transparent', color: activeEngSubTab === 'topology' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => setActiveEngSubTab('topology')}
-                  >
-                    <Shield size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Siber Topoloji (OT)
-                  </button>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'sld' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'sld' ? '' : 'transparent', color: activeEngSubTab === 'sld' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => { playSynthSound('click'); setActiveEngSubTab('sld'); }}
-                  >
-                    <Zap size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Tek Hat Şeması (SLD)
-                  </button>
-                  <button 
-                    className={`btn ${activeEngSubTab === 'plc' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'plc' ? '' : 'transparent', color: activeEngSubTab === 'plc' ? '#000' : 'var(--text-secondary)'}}
-                    onClick={() => { playSynthSound('click'); setActiveEngSubTab('plc'); }}
-                  >
-                    <Brain size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> PLC G/Ç Eşleme
-                  </button>
-                </div>
               </div>
+            </div>
+
+            {/* FULL-WIDTH PREMIUM SUB-NAVIGATION BAR */}
+            <div className="engineering-tabs-grid">
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'bom' ? 'active' : ''}`}
+                onClick={() => setActiveEngSubTab('bom')}
+              >
+                <Upload size={18} /> EPLAN CAD Eşleme
+              </button>
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'cabinet' ? 'active' : ''}`}
+                onClick={() => setActiveEngSubTab('cabinet')}
+              >
+                <Layers size={18} /> 3D Pano Tasarımı
+              </button>
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'retrofit' ? 'active' : ''}`}
+                onClick={() => setActiveEngSubTab('retrofit')}
+              >
+                <Wrench size={18} /> Retrofit Analizi
+              </button>
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'tags' ? 'active' : ''}`}
+                onClick={() => setActiveEngSubTab('tags')}
+              >
+                <FileSpreadsheet size={18} /> Tag Jeneratörü
+              </button>
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'iot' ? 'active' : ''}`}
+                onClick={() => setActiveEngSubTab('iot')}
+              >
+                <Activity size={18} /> IoT Saha Arıza
+              </button>
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'topology' ? 'active' : ''}`}
+                onClick={() => setActiveEngSubTab('topology')}
+              >
+                <Shield size={18} /> Siber Topoloji (OT)
+              </button>
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'sld' ? 'active' : ''}`}
+                onClick={() => { playSynthSound('click'); setActiveEngSubTab('sld'); }}
+              >
+                <Zap size={18} /> Tek Hat Şeması (SLD)
+              </button>
+              <button 
+                className={`engineering-tab-btn ${activeEngSubTab === 'plc' ? 'active' : ''}`}
+                onClick={() => { playSynthSound('click'); setActiveEngSubTab('plc'); }}
+              >
+                <Brain size={18} /> PLC G/Ç Eşleme
+              </button>
             </div>
 
             {renderModuleGuide('engineering')}
