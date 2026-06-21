@@ -36,7 +36,8 @@ import {
   ArrowRight,
   Volume2,
   VolumeX,
-  Link
+  Link,
+  GitBranch
 } from 'lucide-react';
 
 import { getSupabaseClient } from './supabaseClient';
