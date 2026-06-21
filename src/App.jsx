@@ -8062,59 +8062,59 @@ export default function App() {
                 <div style={{display: 'flex', background: 'var(--bg-card)', padding: '4px', borderRadius: '8px', border: '1px solid var(--border-color)', flexWrap: 'wrap', gap: '4px'}}>
                   <button 
                     className={`btn ${activeEngSubTab === 'bom' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'bom' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'bom' ? '' : 'transparent', color: activeEngSubTab === 'bom' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => setActiveEngSubTab('bom')}
                   >
                     <Upload size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> EPLAN CAD Eşleme
                   </button>
                   <button 
                     className={`btn ${activeEngSubTab === 'cabinet' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'cabinet' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'cabinet' ? '' : 'transparent', color: activeEngSubTab === 'cabinet' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => setActiveEngSubTab('cabinet')}
                   >
                     <Layers size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> 3D Pano Tasarımı
                   </button>
                   <button 
                     className={`btn ${activeEngSubTab === 'retrofit' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'retrofit' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'retrofit' ? '' : 'transparent', color: activeEngSubTab === 'retrofit' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => setActiveEngSubTab('retrofit')}
                   >
                     <Wrench size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Retrofit Analizi
                   </button>
                   <button 
                     className={`btn ${activeEngSubTab === 'tags' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'tags' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'tags' ? '' : 'transparent', color: activeEngSubTab === 'tags' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => setActiveEngSubTab('tags')}
                   >
                     <FileSpreadsheet size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Tag Jeneratörü
                   </button>
                   <button 
                     className={`btn ${activeEngSubTab === 'iot' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'iot' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'iot' ? '' : 'transparent', color: activeEngSubTab === 'iot' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => setActiveEngSubTab('iot')}
                   >
                     <Activity size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> IoT Saha Arıza
                   </button>
                   <button 
                     className={`btn ${activeEngSubTab === 'topology' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'topology' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'topology' ? '' : 'transparent', color: activeEngSubTab === 'topology' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => setActiveEngSubTab('topology')}
                   >
                     <Shield size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Siber Topoloji (OT)
                   </button>
                   <button 
                     className={`btn ${activeEngSubTab === 'sld' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'sld' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'sld' ? '' : 'transparent', color: activeEngSubTab === 'sld' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => { playSynthSound('click'); setActiveEngSubTab('sld'); }}
                   >
                     <Zap size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> Tek Hat Şeması (SLD)
                   </button>
                   <button 
                     className={`btn ${activeEngSubTab === 'plc' ? 'btn-primary' : ''}`}
-                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'plc' ? '' : 'transparent'}}
+                    style={{padding: '8px 12px', borderRadius: '6px', border: 'none', background: activeEngSubTab === 'plc' ? '' : 'transparent', color: activeEngSubTab === 'plc' ? '#000' : 'var(--text-secondary)'}}
                     onClick={() => { playSynthSound('click'); setActiveEngSubTab('plc'); }}
                   >
-                    <Cpu size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> PLC G/Ç Eşleme
+                    <Brain size={14} style={{marginRight: '6px', verticalAlign: 'middle'}} /> PLC G/Ç Eşleme
                   </button>
                 </div>
               </div>
